@@ -74,11 +74,6 @@ done
 codesign --force --sign - --timestamp=none "$APP"
 codesign --verify --deep --strict "$APP"
 
-echo "== dmg"
-STAGE="$DIST/dmg"; mkdir -p "$STAGE"
-cp -R "$APP" "$STAGE/"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "SLMtune $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DIST/SLMtune.dmg" >/dev/null
-rm -rf "$STAGE"
-shasum -a 256 "$DIST/SLMtune.dmg"
-du -sh "$APP" "$DIST/SLMtune.dmg"
+if [ "${SLM_APP_ONLY:-0}" != 1 ]; then
+  bash "$ROOT/scripts/package-dmg.sh" "$VERSION"
+fi

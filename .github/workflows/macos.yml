@@ -22,21 +22,29 @@ jobs:
           swift --version
 
       - name: Tests (shared logic)
+        shell: bash
         run: swift test 2>&1 | tail -25
 
-      - name: Build SLMtune.app and SLMtune.dmg
+      - name: Build SLMtune.app
+        id: build_app
         run: |
           VERSION="$(echo "${GITHUB_REF_NAME}" | sed -n 's/^v//p')"
-          BUILD_NUMBER="${GITHUB_RUN_NUMBER}" bash scripts/build-app.sh "${VERSION:-4.1}"
+          SLM_APP_ONLY=1 BUILD_NUMBER="${GITHUB_RUN_NUMBER}" bash scripts/build-app.sh "${VERSION:-4.1}"
 
       - name: Smoke test on this Mac (cores, configs, Zapret, helper, TUN, kill switch)
         run: bash scripts/ci-smoke.sh
+
+      - name: Package SLMtune.dmg
+        if: always() && steps.build_app.conclusion == 'success'
+        run: |
+          VERSION="$(echo "${GITHUB_REF_NAME}" | sed -n 's/^v//p')"
+          bash scripts/package-dmg.sh "${VERSION:-4.1}"
 
       - uses: actions/upload-artifact@v4
         with:
           name: SLMtune-macOS
           path: dist/SLMtune.dmg
-        if: success() || failure()
+        if: always() && hashFiles('dist/SLMtune.dmg') != ''
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
