@@ -6,6 +6,7 @@ import SwiftUI
 struct SLMtuneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var state = AppState()
+    @AppStorage("appearance") private var theme = SlmTheme.dark
 
     var body: some Scene {
         Window("SLMtune", id: "main") {
@@ -13,8 +14,9 @@ struct SLMtuneApp: App {
                 .environmentObject(state)
                 .environmentObject(state.monitor)
                 .frame(minWidth: 980, minHeight: 640)
-                .preferredColorScheme(.dark)
-                .tint(Slm.accent)
+                .environment(\.slmTheme, theme)
+                .preferredColorScheme(theme == .light ? .light : .dark)
+                .tint(theme.accent)
                 .onOpenURL { url in state.importText(url.absoluteString) }
                 .onAppear { delegate.state = state }
         }

@@ -2,7 +2,7 @@ import SwiftUI
 @testable import SLMShared
 
 enum NavSection: String, CaseIterable, Identifiable {
-    case home, servers, subscriptions, routing, services, killSwitch, cascade, zapret, myServers, connections, traffic, log, cores, settings
+    case home, servers, subscriptions, routing, services, killSwitch, cascade, zapret, telegram, myServers, connections, traffic, log, cores, settings
     var id: String { rawValue }
 
     var title: String {
@@ -15,6 +15,7 @@ enum NavSection: String, CaseIterable, Identifiable {
         case .killSwitch: return "Kill switch"
         case .cascade: return L("Каскад")
         case .zapret: return "Zapret"
+        case .telegram: return L("Telegram без VPN")
         case .myServers: return L("Мои серверы")
         case .connections: return L("Соединения")
         case .traffic: return L("Трафик")
@@ -34,6 +35,7 @@ enum NavSection: String, CaseIterable, Identifiable {
         case .killSwitch: return "lock.shield"
         case .cascade: return "point.3.connected.trianglepath.dotted"
         case .zapret: return "bolt.horizontal"
+        case .telegram: return "paperplane"
         case .myServers: return "externaldrive.connected.to.line.below"
         case .connections: return "list.bullet.rectangle"
         case .traffic: return "chart.bar"
@@ -47,6 +49,7 @@ enum NavSection: String, CaseIterable, Identifiable {
 struct MainView: View {
     @EnvironmentObject var state: AppState
     @State private var section: NavSection? = .home
+    @AppStorage("appearance") private var theme = SlmTheme.dark
 
     var body: some View {
         NavigationSplitView {
@@ -63,11 +66,16 @@ struct MainView: View {
                     Spacer()
                 }
                 .padding(12)
+                Picker(L("Тема"), selection: $theme) {
+                    ForEach(SlmTheme.allCases) { Text($0.title).tag($0) }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 10)
             }
         } detail: {
             Group {
                 switch section ?? .home {
-                case .home: HomeView()
+                case .home: HomeView { section = $0 }
                 case .servers: ServersView()
                 case .subscriptions: SubscriptionsView()
                 case .routing: RoutingView()
@@ -75,6 +83,7 @@ struct MainView: View {
                 case .killSwitch: KillSwitchView()
                 case .cascade: CascadeView()
                 case .zapret: ZapretView()
+                case .telegram: TelegramProxyView()
                 case .myServers: MyServersView()
                 case .connections: ConnectionsView()
                 case .traffic: TrafficView()
@@ -83,7 +92,7 @@ struct MainView: View {
                 case .settings: SettingsView()
                 }
             }
-            .background(Slm.ink)
+            .background(theme.canvas)
             .overlay(alignment: .bottom) {
                 if let t = state.toast {
                     Text(t).padding(.horizontal, 16).padding(.vertical, 10)

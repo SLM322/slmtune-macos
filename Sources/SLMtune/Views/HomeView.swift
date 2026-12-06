@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var state: AppState
     @EnvironmentObject var monitor: ClashMonitor
+    @Environment(\.slmTheme) private var theme
+    let navigate: (NavSection) -> Void
 
     var body: some View {
         Page(title: "SLMtune", subtitle: state.status == .on ? state.chain : L("VPN для macOS: sing-box, Xray, mihomo, Hysteria 2, NaiveProxy, Tor и TrustTunnel в одном окне.")) {
@@ -15,12 +17,34 @@ struct HomeView: View {
                 }
                 .frame(width: 330)
             }
+            HStack(spacing: 12) {
+                shortcut(.zapret, subtitle: L("Запустить без VPN"))
+                shortcut(.telegram, subtitle: L("Локальный MTProto-прокси"))
+                shortcut(.killSwitch, subtitle: state.settings.killSwitch ? L("Включён") : L("Выключен"))
+            }
             if state.status == .on { speedCard }
             if !state.helperInstalled && (state.settings.mode != .local || state.settings.killSwitch) { helperCard }
             if let e = state.lastError, state.status == .off {
                 Card(title: L("Не удалось подключиться")) { Text(e).foregroundStyle(Slm.err).textSelection(.enabled) }
             }
         }
+    }
+
+    private func shortcut(_ section: NavSection, subtitle: String) -> some View {
+        Button { navigate(section) } label: {
+            Card {
+                HStack(spacing: 10) {
+                    Image(systemName: section.icon).foregroundStyle(theme.accent)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(section.title).font(.headline)
+                        Text(subtitle).font(.caption).foregroundStyle(Slm.text2)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(theme.accent)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var connectCard: some View {
@@ -33,7 +57,7 @@ struct HomeView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 58)
                     .foregroundStyle(.white)
-                    .background(state.status == .off ? AnyShapeStyle(Slm.gradient) : AnyShapeStyle(Color.white.opacity(0.08)),
+                    .background(AnyShapeStyle(theme.accent.opacity(state.status == .off ? 1 : 0.6)),
                                 in: RoundedRectangle(cornerRadius: 14))
                 }
                 .buttonStyle(.plain)

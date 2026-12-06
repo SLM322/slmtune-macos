@@ -4,14 +4,14 @@ import SwiftUI
 
 /// SLMtune's palette (the Windows "ink" theme): ink background, magenta accent.
 enum Slm {
-    static let ink = Color(red: 0.043, green: 0.043, blue: 0.051)
-    static let card = Color(red: 0.082, green: 0.082, blue: 0.094)
-    static let line = Color.white.opacity(0.08)
+    static let ink = Color(nsColor: .windowBackgroundColor)
+    static let card = Color(nsColor: .controlBackgroundColor)
+    static let line = Color(nsColor: .separatorColor)
     static let accent = Color(red: 0.82, green: 0, blue: 0.82)
-    static let accent2 = Color(red: 1, green: 0.24, blue: 1)
+    static let accent2 = Color.accentColor
     static let tint = Color(red: 0.18, green: 0.043, blue: 0.18)
-    static let text2 = Color.white.opacity(0.62)
-    static let text3 = Color.white.opacity(0.42)
+    static let text2 = Color(nsColor: .secondaryLabelColor)
+    static let text3 = Color(nsColor: .tertiaryLabelColor)
     static let ok = Color(red: 0.2, green: 0.83, blue: 0.6)
     static let warn = Color(red: 0.96, green: 0.72, blue: 0.24)
     static let err = Color(red: 1, green: 0.36, blue: 0.48)
@@ -20,6 +20,7 @@ enum Slm {
 
 /// A card with a title, as on Windows.
 struct Card<Content: View>: View {
+    @Environment(\.slmTheme) private var theme
     var title: String? = nil
     var note: String? = nil
     @ViewBuilder var content: Content
@@ -32,13 +33,14 @@ struct Card<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Slm.card, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Slm.line))
+        .background(theme.card, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.border))
     }
 }
 
 /// A page: a title, a line under it, scrolling content.
 struct Page<Content: View>: View {
+    @Environment(\.slmTheme) private var theme
     let title: String
     var subtitle: String? = nil
     @ViewBuilder var content: Content
@@ -55,7 +57,7 @@ struct Page<Content: View>: View {
             .padding(22)
             .frame(maxWidth: 980, alignment: .leading)
         }
-        .background(Slm.ink)
+        .background(theme.canvas)
     }
 }
 

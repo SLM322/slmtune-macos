@@ -51,6 +51,8 @@ enum HelperProtocol {
         }
         var log = root["log"] as? [String: Any] ?? [:]
         log["output"] = tunLogPath
+        // The helper waits for the informational startup message.
+        log["level"] = "info"
         root["log"] = log
         var exp = root["experimental"] as? [String: Any] ?? [:]
         if var cache = exp["cache_file"] as? [String: Any] {

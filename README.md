@@ -88,3 +88,9 @@ GitHub Actions собирает и проверяет каждую версию 
 SLMtune бесплатный и открытый (GPL-3.0). Если программа помогает, можно поддержать разработку: [donationalerts.com/r/slm322](https://www.donationalerts.com/r/slm322).
 
 Версия 4.1 — бета. Если что-то не работает, пишите в [t.me/SLMtune](https://t.me/SLMtune).
+
+## Темы и быстрый доступ
+
+Внизу боковой панели доступны «Неон», «Тёмная» и «Светлая». На главной есть карточки Zapret, Telegram и kill switch. Режим «Только Zapret» использует выбранный режим подключения macOS.
+
+Для Telegram установите официальный TG WS Proxy для macOS, выберите его в разделе «Telegram без VPN», запустите и подтвердите ссылку прокси в Telegram Desktop. [Релизы TG WS Proxy](https://github.com/Flowseal/tg-ws-proxy/releases/latest)

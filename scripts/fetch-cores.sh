@@ -74,7 +74,9 @@ install -m 755 "$(find "$WORK/tt" -name trusttunnel_client -type f | head -1)" "
 echo "== Zapret (tpws)"
 asset bol-van/zapret '^zapret-v[0-9.]+\.tar\.gz$' "$WORK/z.tgz"
 mkdir -p "$WORK/z" && tar -xzf "$WORK/z.tgz" -C "$WORK/z"
-install -m 755 "$(find "$WORK/z" -path '*binaries/mac64/tpws' -type f | head -1)" "$OUT/tpws"
+TPWS_MAKEFILE="$(find "$WORK/z" -path '*/tpws/Makefile' -type f | head -1)"
+make -C "$(dirname "$TPWS_MAKEFILE")" mac CC=clang CFLAGS='-std=gnu99 -Os -Wno-address-of-packed-member' LDFLAGS=''
+install -m 755 "$(dirname "$TPWS_MAKEFILE")/tpws" "$OUT/tpws"
 
 echo "== Tor Expert Bundle"
 V="$(curl -fsSL https://aus1.torproject.org/torbrowser/update_3/release/downloads.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
