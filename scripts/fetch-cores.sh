@@ -75,6 +75,21 @@ echo "== Zapret (tpws)"
 asset bol-van/zapret '^zapret-v[0-9.]+\.tar\.gz$' "$WORK/z.tgz"
 mkdir -p "$WORK/z" && tar -xzf "$WORK/z.tgz" -C "$WORK/z"
 TPWS_MAKEFILE="$(find "$WORK/z" -path '*/tpws/Makefile' -type f | head -1)"
+# Older releases use a 32 KiB resolver thread stack which crashes on newer macOS.
+# Match the old statement only. Upstream leaves macOS at the pthread default.
+# https://github.com/bol-van/zapret/commit/d437963452674faadfd45adcd62466272b5a2fcd
+python3 - "$(dirname "$TPWS_MAKEFILE")/resolver.c" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+file = Path(sys.argv[1])
+source = file.read_text()
+old_block = r"(?m)^[ \t]*if \(pthread_attr_setstacksize\(&attr,PTHREAD_STACK_MIN>32768 \? PTHREAD_STACK_MIN : 32768\)\)\n[ \t]*\{[^}]*\}"
+match = re.search(old_block, source)
+if match and "#ifndef __APPLE__" not in source[max(0, match.start() - 150):match.start()]:
+    file.write_text(source[:match.start()] + "#if !defined(__APPLE__)\n" + match[0] + "\n#endif" + source[match.end():])
+PY
 make -C "$(dirname "$TPWS_MAKEFILE")" mac CC=clang CFLAGS='-std=gnu99 -Os -Wno-address-of-packed-member' LDFLAGS=''
 install -m 755 "$(dirname "$TPWS_MAKEFILE")/tpws" "$OUT/tpws"
 
