@@ -5,15 +5,21 @@ import UniformTypeIdentifiers
 
 struct TelegramProxyView: View {
     private static let releases = URL(string: "https://github.com/Flowseal/tg-ws-proxy/releases/latest")!
+    private static let bundleID = "com.tgwsproxy.app"
     @AppStorage("telegramProxyAppPath") private var appPath = ""
     @State private var launchError: String?
     @State private var launching = false
 
     private var installedApp: URL? {
-        let candidates = [appPath, "/Applications/TgWsProxy.app",
-                          NSHomeDirectory() + "/Applications/TgWsProxy.app"]
+        let candidates = [appPath, "/Applications/TG WS Proxy.app",
+                          NSHomeDirectory() + "/Applications/TG WS Proxy.app"]
         return candidates.filter { !$0.isEmpty }.map { URL(fileURLWithPath: $0) }
-            .first { Bundle(url: $0)?.executableURL != nil }
+            .first(where: isProxyApp) ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID)
+    }
+
+    private func isProxyApp(_ url: URL) -> Bool {
+        guard let bundle = Bundle(url: url) else { return false }
+        return bundle.bundleIdentifier == Self.bundleID && bundle.executableURL != nil
     }
 
     var body: some View {
@@ -41,9 +47,8 @@ struct TelegramProxyView: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        guard url.lastPathComponent.lowercased().filter({ $0.isLetter }) == "tgwsproxyapp",
-              Bundle(url: url)?.executableURL != nil else {
-            launchError = L("Выберите установленное приложение TgWsProxy.app.")
+        guard isProxyApp(url) else {
+            launchError = L("Выберите установленное приложение TG WS Proxy.app.")
             return
         }
         appPath = url.path
