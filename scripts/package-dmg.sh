@@ -4,16 +4,25 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VERSION="${1:-4.1}"
 DIST="$ROOT/dist"
-STAGE="$(mktemp -d "$DIST/dmg.XXXXXX")"
+STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-cp -R "$DIST/SLMtune.app" "$STAGE/"
+ditto "$DIST/SLMtune.app" "$STAGE/SLMtune.app"
 ln -s /Applications "$STAGE/Applications"
+touch "$STAGE/.metadata_never_index"
 
-# hdiutil create -srcfolder can fail when the hosted runner cannot attach a staging volume.
-# makehybrid writes an HFS+ image directly, with no staging volume to mount.
-IMAGE="$DIST/SLMtune-staging.iso"
-trap 'rm -rf "$STAGE"; rm -f "$IMAGE"' EXIT
-hdiutil makehybrid -hfs -hfs-volume-name "SLMtune $VERSION" -ov -o "$IMAGE" "$STAGE"
-hdiutil convert "$IMAGE" -format UDZO -ov -o "$DIST/SLMtune.dmg"
-hdiutil verify "$DIST/SLMtune.dmg"
-shasum -a 256 "$DIST/SLMtune.dmg"
+DMG="$DIST/SLMtune.dmg"
+for attempt in 1 2 3; do
+  if hdiutil create -volname "SLMtune $VERSION" -fs HFS+ -srcfolder "$STAGE" -ov -format UDZO "$DMG" &&
+     hdiutil verify "$DMG"; then
+    shasum -a 256 "$DMG"
+    exit 0
+  fi
+  rm -f "$DMG"
+  if [ "$attempt" -lt 3 ]; then sleep 5; fi
+done
+
+echo "::warning::The runner could not create the DMG. Packaging the signed app as a ZIP."
+ZIP="$DIST/SLMtune-macOS.zip"
+ditto -c -k --sequesterRsrc --keepParent "$DIST/SLMtune.app" "$ZIP"
+unzip -tq "$ZIP"
+shasum -a 256 "$ZIP"

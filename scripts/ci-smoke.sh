@@ -39,7 +39,11 @@ code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -x socks5h://127.0.
 [ "$code" = 200 ] && ok "example.com through sing-box → tpws: HTTP $code" || { bad "zapret proxy: HTTP $code"; tail -5 "$CFG/sb.log" "$CFG/tpws.log"; }
 code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -x http://127.0.0.1:17890 https://www.apple.com)"
 [ "$code" = 200 ] && ok "apple.com direct through the HTTP proxy: HTTP $code" || bad "direct via http proxy: HTTP $code"
-kill $SBP 2>/dev/null
+kill "$SBP" 2>/dev/null
+wait "$SBP" 2>/dev/null
+# Resolve before installing TUN so a failing system DNS lookup cannot hide a
+# working TCP route. curl keeps the real TLS SNI and validates the certificate.
+TARGET_IP="$(curl -4fsS --noproxy '*' -o /dev/null -w '%{remote_ip}' --max-time 15 https://example.com)"
 
 echo "== 4. helper (TUN, kill switch)"
 H=/Library/PrivilegedHelperTools/com.slmtune.helper
@@ -73,9 +77,21 @@ r="$(ask start config=@"$CFG/singbox-mac-zapret-only-tun.json")"
 if echo "$r" | grep -q '"ok":true'; then
   ok "TUN started through the helper"
   ifconfig | grep -q '^utun' && ok "utun interface is up" || bad "no utun interface"
-  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://example.com)"
-  [ "$code" = 200 ] && ok "example.com through TUN → tpws: HTTP $code" || bad "TUN: HTTP $code"
-  sudo tail -5 "$D/run/singbox.log"
+  if [ -n "$TARGET_IP" ]; then
+    route -n get "$TARGET_IP" > "$CFG/tun-route.txt" 2>&1
+    if grep -Eq 'interface: utun[0-9]+' "$CFG/tun-route.txt"; then
+      ok "IPv4 route uses utun"
+    else
+      bad "IPv4 route does not use utun"; cat "$CFG/tun-route.txt"
+    fi
+    code="$(curl -4sS --noproxy '*' --resolve "example.com:443:$TARGET_IP" -o /dev/null -w '%{http_code}' --max-time 20 https://example.com)"
+    [ "$code" = 200 ] && ok "example.com through TUN → tpws: HTTP $code" || bad "TUN TCP with resolved IPv4: HTTP $code"
+  else
+    bad "Unproxied IPv4 baseline failed before starting TUN"
+  fi
+  code="$(curl -4sS --noproxy '*' -o /dev/null -w '%{http_code}' --max-time 12 https://example.com)"
+  [ "$code" = 200 ] && ok "TUN with system DNS: HTTP $code" || bad "TUN with system DNS: HTTP $code"
+  sudo tail -20 "$D/run/singbox.log"
   r="$(ask stop)"; echo "$r" | grep -q '"ok":true' && ok "TUN stopped" || bad "stop: $r"
 else
   bad "TUN start: $r"; sudo tail -20 /var/log/com.slmtune.helper.log

@@ -34,7 +34,7 @@ jobs:
       - name: Smoke test on this Mac (cores, configs, Zapret, helper, TUN, kill switch)
         run: bash scripts/ci-smoke.sh
 
-      - name: Package SLMtune.dmg
+      - name: Package SLMtune for macOS
         if: always() && steps.build_app.conclusion == 'success'
         run: |
           VERSION="$(echo "${GITHUB_REF_NAME}" | sed -n 's/^v//p')"
@@ -43,13 +43,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SLMtune-macOS
-          path: dist/SLMtune.dmg
-        if: always() && hashFiles('dist/SLMtune.dmg') != ''
+          path: |
+            dist/SLMtune.dmg
+            dist/SLMtune-macOS.zip
+        if: always() && (hashFiles('dist/SLMtune.dmg', 'dist/SLMtune-macOS.zip') != '')
 
       - name: Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/SLMtune.dmg --title "SLMtune ${GITHUB_REF_NAME#v} для macOS" \
+          FILE=dist/SLMtune.dmg
+          [ -f "$FILE" ] || FILE=dist/SLMtune-macOS.zip
+          gh release create "${GITHUB_REF_NAME}" "$FILE" --title "SLMtune ${GITHUB_REF_NAME#v} для macOS" \
             --notes-file CHANGELOG.md $([[ "${GITHUB_REF_NAME}" == *beta* ]] && echo --prerelease)
